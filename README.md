@@ -74,3 +74,15 @@ To stay within the Hobby plan limit (12 functions), B2B API handlers are intenti
    - `GET /api/institutes/placement-data`
 5. Verify B2B admin path returns `404`:
    - `POST /api/admin/login`
+
+## Development approach
+
+An independent product experiment by Shantanu Srivastava, developed with AI-assisted tools. The portfolio focuses on problem framing, product and workflow decisions, integration scoping and iteration. It does not imply that every line was written manually.
+
+## Reproduction and demonstration
+
+See [local setup and demonstration boundaries](docs/local-setup.md). Installation and end-to-end journeys have not been re-tested in the current review. Use synthetic candidate information in an isolated environment, with test payment credentials and a dedicated test mailbox if integrations are enabled.
+
+## Licence
+
+No project software licence has been selected. Dependencies retain their own licences; public source availability does not establish a licence grant for this project.

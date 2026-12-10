@@ -40,3 +40,23 @@ The current architecture uses a static web frontend, Node.js serverless handlers
 The repository documents the product implementation and configuration. It does not establish adoption, revenue, hiring outcomes, production reliability or the extent of any individual's manual coding contribution. The configured deployment URL should be verified before sharing as a live demonstration.
 
 No real applicant information should be used in a public demonstration.
+
+## Architecture
+
+```mermaid
+flowchart TD
+  UI["Candidate web interface"] --> API["Node.js API handlers"]
+  API --> DB["Supabase data and storage"]
+  API --> MAIL["Gmail OAuth and notifications"]
+  API --> PAY["Razorpay payments"]
+```
+
+The institution-facing code is a separate experimental module and is excluded from the current B2C API directory.
+
+## Contribution and development approach
+
+Shantanu Srivastava's independent product experiment, developed with AI-assisted tools. The evidence here concerns product framing, workflow design, integration choices and iterative implementation. The repository does not establish exclusive manual coding authorship.
+
+## Current limits and next direction
+
+Clean-environment reproduction, dependency reconciliation, security hardening and a synthetic end-to-end demonstration take priority over additional features. Résumé comparison and readiness outputs should be evaluated against explicit criteria before making claims about accuracy or hiring outcomes.
