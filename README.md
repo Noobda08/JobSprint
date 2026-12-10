@@ -1,5 +1,7 @@
 # JobSprint
 
+[Project walkthrough and portfolio overview](docs/portfolio-overview.md)
+
 **A structured job-search workspace that treats finding a job as a process to manage and improve, rather than a collection of disconnected applications.**
 
 ## The problem
