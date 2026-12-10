@@ -1,5 +1,41 @@
 # JobSprint
 
+**A structured job-search workspace that treats finding a job as a process to manage and improve, rather than a collection of disconnected applications.**
+
+## The problem
+
+Job seekers often juggle multiple résumé versions, job descriptions, application forms and follow-ups across different platforms, with little visibility into what is working.
+
+JobSprint explores a more structured approach: combine a guided search plan, application tracking and résumé-to-role analysis in one workspace.
+
+## Product scope
+
+- Guided job-search planning and progress tracking.
+- Résumé onboarding, parsing and job-description comparison.
+- A CRM-style application workspace for opportunities and their status.
+- Gmail integration for application-related workflows.
+- An experimental institution-facing placement and administration module, separate from the B2C deployment profile.
+
+## Technical overview
+
+| Layer | Implementation |
+| --- | --- |
+| Frontend | HTML, CSS and JavaScript |
+| Backend | Node.js serverless API handlers |
+| Data | Supabase / PostgreSQL |
+| Integrations | Gmail OAuth and Razorpay |
+| Deployment | Vercel, with environment-specific feature flags |
+
+The project explores product design, workflow automation, integrations, data modelling and the trade-offs involved in deploying a small SaaS product.
+
+## Project status
+
+Independent product initiative. The repository contains implementation and deployment configuration; live availability, usage and customer outcomes are not asserted here. The institution-facing endpoints are disabled in the documented B2C deployment profile.
+
+See [deployment configuration](DEPLOYMENT.md) for environment setup. Do not commit credentials, tokens or real applicant data.
+
+## Developer reference
+
 ## Feature-flag profiles
 
 Shared flags (frontend convention via `window.JobSprintFeatureFlags`, backend via `process.env`):
