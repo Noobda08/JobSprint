@@ -16,7 +16,7 @@
       "Coach-level mentoring"
     ],
     "career_journey": [
-      "Scaled growth experiments at two high-velocity SaaS companies, moving activation up 18% year over year.",
+      "Designed growth experiments across fictional SaaS products.",
       "Former full-stack engineer who still prototypes flows to unblock discovery sprints.",
       "Built and mentored a pod of six PMs focused on lifecycle retention initiatives."
     ],
@@ -38,7 +38,9 @@
     "sources": {
       "from_onboarding_answers": true
     },
-    "download_url": "https://example.com/persona/jordan-blake.pdf"
+    "download_url": "https://example.com/persona/jordan-blake.pdf",
+    "synthetic": true,
+    "data_notice": "Fictional demonstration profile; not a real user or verified outcome."
   },
   "resume-only": {
     "id": "persona-001-resume",
@@ -76,6 +78,8 @@
     ],
     "sources": {
       "from_onboarding_answers": false
-    }
+    },
+    "synthetic": true,
+    "data_notice": "Fictional demonstration profile; not a real user or verified outcome."
   }
 }

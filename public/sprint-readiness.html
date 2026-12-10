@@ -126,18 +126,18 @@
               <div class="salary-grid">
                 <div class="salary-item">
                   <strong>Your current CTC</strong>
-                  <span id="currentCTC">₹9 LPA</span>
+                  <span id="currentCTC">Not provided</span>
                 </div>
                 <div class="salary-item">
-                  <strong>Next realistic CTC</strong>
-                  <span id="nextCTC">₹11 – ₹13 LPA</span>
+                  <strong>Salary target</strong>
+                  <span id="nextCTC">Not estimated</span>
                 </div>
                 <div class="salary-item">
-                  <strong>Typical hike</strong>
-                  <span id="hikeRange">30–45%</span>
+                  <strong>Expected change</strong>
+                  <span id="hikeRange">Not estimated</span>
                 </div>
               </div>
-              <p class="whisper" id="salaryNote">Based on your experience and role, this is a realistic target for your next switch.</p>
+              <p class="whisper" id="salaryNote">No verified salary benchmark is available. Set your target using current role and market evidence.</p>
             </div>
             <div class="closing-line">You’re ready to start your sprint. Let’s build momentum from day one.</div>
           </section>
@@ -452,19 +452,19 @@
 
     function getSalaryInsight({ currentCTC, yearsExp, roleId, location }) {
       return {
-        suggestedRange: "₹11L – ₹13.5L",
-        hikePercent: "30–45%",
-        note: "Based on your experience and role, this is a realistic target for your next switch."
+        suggestedRange: "Not estimated",
+        hikePercent: "Not estimated",
+        note: "No verified salary benchmark is available. Set your target using current role and market evidence."
       };
     }
 
     function formatCTC(ctc) {
-      if (ctc === null || ctc === undefined || ctc === "") return "₹9 LPA";
+      if (ctc === null || ctc === undefined || ctc === "") return "Not provided";
       if (typeof ctc === "number" && Number.isFinite(ctc)) {
         return `₹${ctc.toLocaleString("en-IN")} LPA`;
       }
       const trimmed = String(ctc).trim();
-      if (!trimmed) return "₹9 LPA";
+      if (!trimmed) return "Not provided";
       const digitsOnly = trimmed.replace(/\D+/g, "");
       if (digitsOnly) {
         const numeric = Number.parseInt(digitsOnly, 10);
@@ -613,9 +613,9 @@
       const salaryNoteEl = document.getElementById("salaryNote");
 
       if (currentCTCEl) currentCTCEl.textContent = formatCTC(currentCTC);
-      if (nextCTCEl) nextCTCEl.textContent = salaryData.suggestedRange || "₹11 – ₹13 LPA";
-      if (hikeRangeEl) hikeRangeEl.textContent = salaryData.hikePercent || "30–45%";
-      if (salaryNoteEl) salaryNoteEl.textContent = salaryData.note || "Based on your experience and role, this is a realistic target for your next switch.";
+      if (nextCTCEl) nextCTCEl.textContent = salaryData.suggestedRange || "Not estimated";
+      if (hikeRangeEl) hikeRangeEl.textContent = salaryData.hikePercent || "Not estimated";
+      if (salaryNoteEl) salaryNoteEl.textContent = salaryData.note || "No verified salary benchmark is available. Set your target using current role and market evidence.";
 
       return { profile, diagnostic: effectiveDiagnostic };
     }
