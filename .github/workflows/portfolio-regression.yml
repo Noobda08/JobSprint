@@ -1,0 +1,16 @@
+name: Isolated portfolio regression
+on:
+  push:
+    branches: [portfolio/environment-cleanup]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify isolated source and configuration
+        run: node --test tests/portfolio-regression.cjs
