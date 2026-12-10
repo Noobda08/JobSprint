@@ -150,7 +150,16 @@
       try {
         const googleToken = sessionStorage.getItem('jobsprint_google_id_token');
         const profile = JSON.parse(localStorage.getItem('jobsprint_profile') || '{}');
-        if (googleToken) return {'X-Google-ID-Token':googleToken};
+        if (googleToken) {
+          try {
+            const part = googleToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+            const expiry = JSON.parse(atob(part)).exp;
+            if (Number.isFinite(expiry) && expiry * 1000 > Date.now()) {
+              return {'X-Google-ID-Token':googleToken};
+            }
+          } catch (_) { /* The server verifies identity; malformed cached tokens are not reused. */ }
+          sessionStorage.removeItem('jobsprint_google_id_token');
+        }
         return profile.token ? {Authorization:'Bearer ' + profile.token} : {};
       } catch (_) { return {}; }
     }

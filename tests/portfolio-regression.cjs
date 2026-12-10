@@ -83,7 +83,9 @@ function moduleLoader(db,env={}){
    }
    return require(name);
   };
-  const run=vm.runInNewContext('(function(require,module,exports,process,Buffer){'+fs.readFileSync(file,'utf8')+'\n})',{console,Date,setTimeout,clearTimeout,fetch(){throw Error('External network forbidden');}});
+  const sandbox={console,Date,setTimeout,clearTimeout,fetch(){throw Error('External network forbidden');}};
+  sandbox.global=sandbox;
+  const run=vm.runInNewContext('(function(require,module,exports,process,Buffer){'+fs.readFileSync(file,'utf8')+'\n})',sandbox);
   run(importer,mod,mod.exports,{env:environment},Buffer);return mod.exports;
  }return load;
 }
@@ -147,4 +149,80 @@ test('new application is inserted rather than unrestricted upsert',async()=>{
 test('Gmail fails closed by default while state and push controls await review',()=>{
  const flags=moduleLoader(database())('lib/_feature_flags.js');assert.equal(flags.isB2CGmailEnabled(),false);
  assert.equal(JSON.parse(fs.readFileSync('vercel.json','utf8')).env.ENABLE_B2C_GMAIL,'false');
+});
+
+test('administrator signing key cannot fall back to or reuse institution material',()=>{
+ const helper=moduleLoader(database(),{INSTITUTES_JWT_SECRET:'synthetic-institution'})('b2b-disabled-api/_admin_auth.js');
+ assert.equal(helper.getAdminJwtSecret(),null);
+ const reused=moduleLoader(database(),{INSTITUTES_JWT_SECRET:'synthetic-institution',ADMIN_JWT_SECRET:'synthetic-institution'})('b2b-disabled-api/_admin_auth.js');
+ assert.equal(reused.getAdminJwtSecret(),null);
+ const separate=moduleLoader(database(),{INSTITUTES_JWT_SECRET:'synthetic-institution',ADMIN_JWT_SECRET:'separate-synthetic-admin'})('b2b-disabled-api/_admin_auth.js');
+ assert.equal(separate.getAdminJwtSecret(),'separate-synthetic-admin');
+});
+test('new verified account receives an opaque token and cannot claim a different identity',async()=>{
+ const db=database(),handler=moduleLoader(db)('api/create-user.js');
+ const auth={'x-google-id-token':signedIdentity({sub:'synthetic-new',email:'new@example.invalid'})};
+ const denied=await call(handler,{method:'POST',headers:auth,body:{google_id:'synthetic-b',email:'candidate-b@example.invalid',allow_payment_pending:true}});
+ assert.equal(denied.status,403);assert.equal(db.writes.length,0);
+ const good=await call(handler,{method:'POST',headers:auth,body:{name:'Synthetic New',allow_payment_pending:true,profile_complete:true}});
+ assert.equal(good.status,200);assert.match(good.payload.token,/^[0-9a-f-]{36}$/i);
+ const row=db.users.find(x=>x.google_id==='synthetic-new');
+ assert.equal(row.email,'new@example.invalid');assert.equal(row.profile_complete,false);
+ assert.equal(db.users[1].name,undefined);
+});
+test('resume endpoint rejects unauthenticated multipart request before reading its body',async()=>{
+ const handler=moduleLoader(database())('api/parse-resume.js');
+ const result=await call(handler,{method:'POST',headers:{'content-type':'multipart/form-data; boundary=synthetic'},pipe(){throw Error('Unauthenticated body must not be read');}});
+ assert.equal(result.status,401);
+});
+
+test('isolated browser preserves signup, onboarding requests and account boundaries',{skip:process.env.RUN_PORTFOLIO_BROWSER!=='1'},async()=>{
+ const http=require('node:http');
+ const {chromium}=require('playwright');
+ const db=database();db.users[0].profile_complete=false;
+ const loadModule=moduleLoader(db);
+ const handlers={'/api/get-user':loadModule('api/get-user.js'),'/api/create-user':loadModule('api/create-user.js'),'/api/applications':loadModule('api/applications.js')};
+ const server=http.createServer(async(req,res)=>{
+  try{
+   const url=new URL(req.url,'http://localhost');
+   if(handlers[url.pathname]){
+    let raw='';for await(const chunk of req)raw+=chunk;
+    req.query=Object.fromEntries(url.searchParams);
+    req.body=raw?JSON.parse(raw):{};
+    res.status=function(code){this.statusCode=code;return this;};
+    res.json=function(body){this.setHeader('Content-Type','application/json');this.end(JSON.stringify(body));return this;};
+    return await handlers[url.pathname](req,res);
+   }
+   const resolved=path.resolve('public','.'+decodeURIComponent(url.pathname));
+   if(!resolved.startsWith(path.resolve('public')+path.sep)||!fs.existsSync(resolved)||!fs.statSync(resolved).isFile()){res.writeHead(404).end();return;}
+   const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json'};
+   res.setHeader('Content-Type',types[path.extname(resolved)]||'application/octet-stream');
+   res.end(fs.readFileSync(resolved));
+  }catch(error){res.writeHead(500,{'Content-Type':'application/json'}).end(JSON.stringify({error:'synthetic_test_server'}));}
+ });
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const origin='http://127.0.0.1:'+server.address().port;
+ const browser=await chromium.launch({headless:true});
+ try{
+  const context=await browser.newContext();
+  await context.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
+  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(origin+'/signup.html');
+  await page.evaluate(credential=>window.handleGoogleCredential({credential}),signedIdentity());
+  await page.waitForURL('**/onboarding.html?**');
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('jobsprint_profile')||'{}').token);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('jobsprint_profile')).token),TOKEN_A);
+  const saved=await page.evaluate(async()=>await apiJson('/api/create-user',{method:'POST',body:JSON.stringify({name:'Browser Synthetic Candidate',profile_complete:false})}));
+  assert.equal(saved.success,true);assert.equal(db.users[0].name,'Browser Synthetic Candidate');
+  const forbidden=await page.evaluate(async()=>{try{await apiJson('/api/create-user',{method:'POST',body:JSON.stringify({google_id:'synthetic-b',name:'Wrong owner'})});return false;}catch(e){return e.message==='identity_mismatch';}});
+  assert.equal(forbidden,true);assert.equal(db.users[1].name,undefined);
+  await page.evaluate(expired=>sessionStorage.setItem('jobsprint_google_id_token',expired),signedIdentity({exp:Math.floor(Date.now()/1000)-3600}));
+  const resumed=await page.evaluate(async()=>await apiJson('/api/get-user?google_id=synthetic-a'));
+  assert.equal(resumed.found,true);
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem('jobsprint_google_id_token')),null);
+  const denied=await context.request.get(origin+'/api/get-user?google_id=synthetic-b');
+  assert.equal(denied.status(),401);
+  assert.deepEqual(errors,[]);
+  console.log('PORTFOLIO_BROWSER_RESULT='+JSON.stringify({checks:['existing-user Google sign-in to onboarding','verified onboarding request','cross-account profile denial','expired Google cache falls back to valid session','subject-only HTTP denial'],externalServices:'blocked',data:'synthetic in-memory only'}));
+ }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 });
