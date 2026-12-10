@@ -18,11 +18,13 @@ jobs:
       - name: Reconcile and validate dependency lock without lifecycle scripts
         run: |
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm audit fix --package-lock-only --ignore-scripts --audit-level=high --no-fund || true
+          git diff --exit-code -- package.json
           node -e "const s=require('fs').readFileSync('package-lock.json').toString('base64'); for(let i=0;i<s.length;i+=8000) console.log('PORTFOLIO_LOCK_CHUNK='+s.slice(i,i+8000));"
           npm ci --ignore-scripts --no-audit --no-fund
           npm ls --all --omit=dev > /tmp/portfolio-dependencies.txt
           npm audit --omit=dev --json > /tmp/portfolio-audit.json || true
-          node -e "const r=require('/tmp/portfolio-audit.json'); console.log('PORTFOLIO_AUDIT='+JSON.stringify({metadata:r.metadata,error:r.error,vulnerabilities:Object.entries(r.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,isDirect:v.isDirect,fixAvailable:v.fixAvailable,via:v.via.filter(x=>typeof x==='object').map(x=>({title:x.title,url:x.url,range:x.range}))}))}));"
+          node -e "const r=require('/tmp/portfolio-audit.json'); console.log('PORTFOLIO_AUDIT='+JSON.stringify({metadata:r.metadata,error:r.error,vulnerabilities:Object.entries(r.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,isDirect:v.isDirect,fixAvailable:v.fixAvailable}))})); if(r.error || !r.metadata || r.metadata.vulnerabilities.high || r.metadata.vulnerabilities.critical) process.exitCode=1;"
       - name: Install isolated browser
         run: |
           npm install --prefix /tmp/portfolio-browser --ignore-scripts --no-audit --no-fund playwright@1.65.2

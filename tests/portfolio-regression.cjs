@@ -226,3 +226,15 @@ test('isolated browser preserves signup, onboarding requests and account boundar
   console.log('PORTFOLIO_BROWSER_RESULT='+JSON.stringify({checks:['existing-user Google sign-in to onboarding','verified onboarding request','cross-account profile denial','expired Google cache falls back to valid session','subject-only HTTP denial'],externalServices:'blocked',data:'synthetic in-memory only'}));
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 });
+
+test('installed production SDKs and document parser support synthetic input',async()=>{
+ const {createClient}=require('@supabase/supabase-js');
+ const client=createClient('http://127.0.0.1:9','synthetic-only',{auth:{persistSession:false,autoRefreshToken:false}});
+ assert.equal(typeof client.from,'function');assert.equal(typeof require('razorpay'),'function');
+ const zip=new(require('jszip'))();
+ zip.file('[Content_Types].xml','<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+ zip.file('_rels/.rels','<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+ zip.file('word/document.xml','<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Synthetic resume only</w:t></w:r></w:p></w:body></w:document>');
+ const result=await require('mammoth').extractRawText({buffer:await zip.generateAsync({type:'nodebuffer'})});
+ assert.equal(result.value.trim(),'Synthetic resume only');
+});
