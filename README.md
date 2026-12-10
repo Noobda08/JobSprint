@@ -15,7 +15,7 @@ JobSprint explores a more structured approach: combine a guided search plan, app
 - Guided job-search planning and progress tracking.
 - Résumé onboarding, parsing and job-description comparison.
 - A CRM-style application workspace for opportunities and their status.
-- Gmail integration for application-related workflows.
+- Experimental Gmail integration, disabled in the proposed portfolio profile pending security review.
 - An experimental institution-facing placement and administration module, separate from the B2C deployment profile.
 
 ## Technical overview
@@ -51,9 +51,9 @@ Shared flags (frontend convention via `window.JobSprintFeatureFlags`, backend vi
 
 | Environment | ENABLE_B2C_CORE | ENABLE_B2C_GMAIL | ENABLE_B2B_INSTITUTES | ENABLE_B2B_ADMIN |
 | --- | --- | --- | --- | --- |
-| Production (B2C-only) | `true` | `true` | `false` | `false` |
-| Preview / Staging (B2C-only default) | `true` | `true` | `false` | `false` |
-| B2B testing environment | `true` | `true` | `true` | `true` |
+| Production (B2C-only) | `true` | `false` | `false` | `false` |
+| Preview / Staging (B2C-only default) | `true` | `false` | `false` | `false` |
+| B2B testing environment | `true` | `false` | `true` | `true` |
 
 
 ## Vercel Hobby serverless-function limit
