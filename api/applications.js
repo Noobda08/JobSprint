@@ -61,11 +61,18 @@ async function handleUpsert(req, res, userId) {
   if (!payload.company || !payload.role) {
     return res.status(400).json({ error: 'missing_company_or_role' });
   }
-  const { data, error } = await supabaseAdmin
-    .from('applications')
-    .upsert({ ...payload, user_id: userId }, { onConflict: 'id' })
-    .select()
-    .single();
+  let existing = null;
+  if (payload.id) {
+    const lookup = await supabaseAdmin.from('applications').select('id,user_id').eq('id',payload.id).maybeSingle();
+    if (lookup.error) return res.status(500).json({error:'application_lookup_failed'});
+    existing = lookup.data;
+    if (existing && existing.user_id !== userId) return res.status(403).json({error:'forbidden'});
+  }
+  const operation = existing
+    ? supabaseAdmin.from('applications').update(payload).eq('id',payload.id).eq('user_id',userId)
+    : supabaseAdmin.from('applications').insert({...payload,user_id:userId});
+  const {data,error} = await operation.select().maybeSingle();
+  if (!data && !error) return res.status(404).json({error:'application_not_found'});
 
   if (error) {
     return res.status(500).json({ error: 'supabase_error', detail: error.message });

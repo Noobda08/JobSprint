@@ -12,5 +12,9 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - name: Install isolated Google verifier
+        run: npm install --prefix /tmp/portfolio-auth --ignore-scripts --no-audit --no-fund google-auth-library@10.5.0
       - name: Verify isolated source and configuration
+        env:
+          NODE_PATH: /tmp/portfolio-auth/node_modules
         run: node --test tests/portfolio-regression.cjs
