@@ -32,7 +32,7 @@ The project explores product design, workflow automation, integrations, data mod
 
 ## Project status
 
-Independent product initiative. The repository contains implementation and deployment configuration; live availability, usage and customer outcomes are not asserted here. The institution-facing endpoints are disabled in the documented B2C deployment profile.
+Retired independent product prototype. The hosted service is paused; this repository is retained as a record of the product and its implementation. Live availability, usage and customer outcomes are not claimed. Provider-connected regression testing is required before any future deployment.
 
 See [deployment configuration](DEPLOYMENT.md) for environment setup. Do not commit credentials, tokens or real applicant data.
 
