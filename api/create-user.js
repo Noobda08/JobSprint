@@ -1,3 +1,4 @@
+const { getProfileIdentity } = require('../lib/_identity.js');
 // api/create-user.js
 const crypto = require('crypto');
 const Razorpay = require('razorpay');
@@ -19,6 +20,15 @@ module.exports = async function handler(req, res) {
       try { body = JSON.parse(body || '{}'); } catch (_) { body = {}; }
     }
     body = body || {};
+
+    const auth = await getProfileIdentity(req);
+    if (!auth.identity) return res.status(auth.status || 401).json({error:auth.error});
+    if ((body.google_id && String(body.google_id) !== auth.identity.google_id) ||
+        (body.email && String(body.email).toLowerCase() !== String(auth.identity.email).toLowerCase())) {
+      return res.status(403).json({error:'identity_mismatch'});
+    }
+    body.google_id = auth.identity.google_id;
+    body.email = auth.identity.email;
 
     const {
       // identity / payment

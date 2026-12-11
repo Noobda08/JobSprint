@@ -1,3 +1,4 @@
+const { getProfileIdentity } = require('../lib/_identity.js');
 // /api/parse-resume.js
 
 // --- polyfills for pdf-parse on Vercel ---
@@ -557,12 +558,14 @@ module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'method_not_allowed' });
 
   try {
+    const auth = await getProfileIdentity(req);
+    if (!auth.identity) return res.status(auth.status || 401).json({error:auth.error});
     const bb = Busboy({ headers: req.headers });
     let fileBuffer = Buffer.alloc(0);
     let filename = '';
     let mime = '';
-    let googleId = '';
-    let email = '';
+    const googleId = auth.identity.google_id;
+    const email = auth.identity.email;
 
     await new Promise((resolve, reject) => {
       bb.on('file', (_field, file, info) => {
@@ -572,8 +575,7 @@ module.exports = async function handler(req, res) {
         file.on('end', () => {});
       });
       bb.on('field', (name, value) => {
-        if (name === 'google_id') googleId = value?.trim?.() || '';
-        if (name === 'email') email = value?.trim?.() || '';
+        // Identity comes from verified authentication, never multipart form fields.
       });
       bb.on('error', reject);
       bb.on('finish', resolve);

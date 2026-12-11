@@ -2,7 +2,8 @@
  * Bootstrap a creator user.
  *
  * Usage:
- *   node scripts/bootstrap-creator.js --email shantanu@jobsprinter.xyz --password "JobsprintKaCreator" --name "Shantanu"
+ *   Set credentials locally. Run this operator helper outside the public web root.
+ *   Never commit real account identifiers or passwords in examples.
  */
 
 const bcrypt = require('bcryptjs');

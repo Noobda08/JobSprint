@@ -11,6 +11,7 @@
     "jsonwebtoken": "^9.0.2",
     "mammoth": "^1.11.0",
     "pdf-parse": "^2.4.5",
-    "razorpay": "^2.9.5"
+    "razorpay": "^2.9.5",
+    "google-auth-library": "10.5.0"
   }
 }

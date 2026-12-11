@@ -1,3 +1,4 @@
+const { getProfileIdentity } = require('../lib/_identity.js');
 // api/get-user.js
 const { supabaseAdmin } = require('../lib/_supabase.js');
 const { isB2CCoreEnabled, respondB2CCoreDisabled } = require('../lib/_feature_flags.js');
@@ -11,8 +12,12 @@ module.exports = async function handler(req, res) {
       return res.status(405).json({ error: 'method_not_allowed' });
     }
 
-    const google_id = (req.query && req.query.google_id) ? String(req.query.google_id) : '';
-    if (!google_id) return res.status(400).json({ error: 'missing google_id' });
+    const auth = await getProfileIdentity(req);
+    if (!auth.identity) return res.status(auth.status || 401).json({error:auth.error});
+    const google_id = auth.identity.google_id;
+    if (req.query?.google_id && String(req.query.google_id) !== google_id) {
+      return res.status(403).json({error:'identity_mismatch'});
+    }
 
     const { data, error } = await supabaseAdmin
       .from('users')

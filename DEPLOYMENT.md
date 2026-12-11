@@ -5,7 +5,7 @@
 Shared runtime flags:
 
 - `ENABLE_B2C_CORE` (default `true`)
-- `ENABLE_B2C_GMAIL` (default `true`)
+- `ENABLE_B2C_GMAIL` (default `false`)
 - `ENABLE_B2B_INSTITUTES` (default `false`)
 - `ENABLE_B2B_ADMIN` (default `false`)
 
@@ -30,6 +30,8 @@ Keep values aligned in:
 Set:
 
 - `ENABLE_B2C_CORE=true`
-- `ENABLE_B2C_GMAIL=true`
+- `ENABLE_B2C_GMAIL=false`
 - `ENABLE_B2B_INSTITUTES=false`
 - `ENABLE_B2B_ADMIN=false`
+
+Gmail remains disabled in this proposed profile pending OAuth state, push verification and credential-storage review. Provide GOOGLE_CLIENT_ID through environment configuration for server-side identity validation. Preview environments must use separate test services and credentials.

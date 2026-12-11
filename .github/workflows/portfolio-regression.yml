@@ -1,0 +1,32 @@
+name: Isolated portfolio regression
+on:
+  push:
+    branches: [portfolio/environment-cleanup]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Validate committed production dependency lock
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ls --all --omit=dev > /tmp/portfolio-dependencies.txt
+          npm audit --omit=dev --json > /tmp/portfolio-audit.json || true
+          node -e "const r=require('/tmp/portfolio-audit.json'); console.log('PORTFOLIO_AUDIT='+JSON.stringify({metadata:r.metadata,error:r.error,vulnerabilities:Object.entries(r.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity}))})); if(r.error || !r.metadata || r.metadata.vulnerabilities.high || r.metadata.vulnerabilities.critical) process.exitCode=1;"
+      - name: Install isolated browser
+        run: |
+          npm install --prefix /tmp/portfolio-browser --ignore-scripts --no-audit --no-fund playwright@1.65.2
+          /tmp/portfolio-browser/node_modules/.bin/playwright install --with-deps chromium
+      - name: Verify auth and browser regressions with synthetic services
+        env:
+          NODE_PATH: /tmp/portfolio-browser/node_modules
+          RUN_PORTFOLIO_BROWSER: '1'
+        run: node --test tests/portfolio-regression.cjs

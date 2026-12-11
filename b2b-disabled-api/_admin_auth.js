@@ -24,7 +24,10 @@ function extractBearerToken(authorizationHeader) {
 }
 
 function getAdminJwtSecret() {
-  return process.env.ADMIN_JWT_SECRET || process.env.INSTITUTES_JWT_SECRET;
+  const secret = process.env.ADMIN_JWT_SECRET;
+  // Administrative tokens must never fall back to the exposed institution key.
+  if (!secret || secret === process.env.INSTITUTES_JWT_SECRET) return null;
+  return secret;
 }
 
 function requireAdminAuth(req, res) {
@@ -39,7 +42,7 @@ function requireAdminAuth(req, res) {
 
     const authorization = getAuthorizationHeader(req);
     const token = extractBearerToken(authorization);
-    const payload = jwt.verify(token, jwtSecret);
+    const payload = jwt.verify(token, jwtSecret, { algorithms: ['HS256'] });
 
     const creatorUserId = payload?.creator_user_id;
     const role = payload?.role;

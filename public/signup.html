@@ -146,14 +146,33 @@
       return null;
     };
 
+    function requestAuthHeaders() {
+      try {
+        const googleToken = sessionStorage.getItem('jobsprint_google_id_token');
+        const profile = JSON.parse(localStorage.getItem('jobsprint_profile') || '{}');
+        if (googleToken) {
+          try {
+            const part = googleToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+            const expiry = JSON.parse(atob(part)).exp;
+            if (Number.isFinite(expiry) && expiry * 1000 > Date.now()) {
+              return {'X-Google-ID-Token':googleToken};
+            }
+          } catch (_) { /* The server verifies identity; malformed cached tokens are not reused. */ }
+          sessionStorage.removeItem('jobsprint_google_id_token');
+        }
+        return profile.token ? {Authorization:'Bearer ' + profile.token} : {};
+      } catch (_) { return {}; }
+    }
+
     async function apiJson(url, options = {}) {
       const response = await fetch(url, {
+        ...options,
         headers: {
           Accept: 'application/json',
-          ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+          ...(typeof options.body === 'string' ? {'Content-Type':'application/json'} : {}),
+          ...requestAuthHeaders(),
           ...(options.headers || {})
-        },
-        ...options
+        }
       });
       let data = null;
       try {
@@ -310,6 +329,7 @@
         hideContinueButton();
         lookupToast = notifyLoading('Checking your account…');
         SIGNUP_STATE.googleCredential = response.credential;
+        sessionStorage.setItem('jobsprint_google_id_token', response.credential);
         SIGNUP_STATE.googlePayload = { google_id, name, email };
 
         const existing = await apiJson(`/api/get-user?google_id=${encodeURIComponent(google_id)}`).catch(() => null);
